@@ -14,6 +14,7 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+import java.io.IOException
 import org.apache.tools.ant.filters.ReplaceTokens
 import org.bxteam.quark.gradle.QuarkModule
 import org.bxteam.quark.gradle.ServerPlatform
@@ -26,56 +27,28 @@ plugins {
     kotlin("plugin.serialization") version "2.5.0"
 }
 
-fun getLatestTag(): String {
+fun gitOutput(vararg args: String): String? {
+    val process = ProcessBuilder("git", *args)
+        .directory(rootDir)
+        .redirectError(ProcessBuilder.Redirect.DISCARD)
+        .start()
+    val output = process.inputStream.bufferedReader().use { it.readText().trim() }
+    return output.takeIf { process.waitFor() == 0 && it.isNotEmpty() }
+}
+
+fun getBuildVersion(): String {
     try {
-        // Fetch all tags
-        ProcessBuilder("git", "fetch", "--tags")
-            .redirectErrorStream(true)
-            .start()
-            .apply {
-                inputStream.bufferedReader().use { it.readText() }
-                waitFor()
-            }
-
-        val branch = ProcessBuilder("git", "rev-parse", "--abbrev-ref", "HEAD")
-            .redirectErrorStream(true)
-            .start()
-            .inputStream
-            .bufferedReader()
-            .use { it.readText().trim() }
-
-        // Try to get latest tag
-        val tagProcess = ProcessBuilder("git", "describe", "--tags", "--abbrev=0")
-            .redirectErrorStream(true)
-            .start()
-        val rawTag = tagProcess.inputStream.bufferedReader().use { it.readText().trim() }
-        tagProcess.waitFor()
-
-        val hasTag = rawTag.isNotEmpty() && !rawTag.startsWith("fatal:")
-
-        // Always get commit hash (works even if no tag)
-        val commitProcess = ProcessBuilder("git", "rev-parse", "--short", "HEAD")
-            .redirectErrorStream(true)
-            .start()
-        val commit = commitProcess.inputStream.bufferedReader().use { it.readText().trim() }
-        commitProcess.waitFor()
-
-        // If no commit found (super rare, empty repo)
-        if (commit.isEmpty()) return "unknown"
-
-        return if (hasTag) {
-            val tag = rawTag.removePrefix("v")
-            if (branch == "release") tag else "$tag+$commit"
-        } else {
-            // no tag → default to 0.0.1 + commit
-            "0.0.1+$commit"
-        }
-    } catch (_: Exception) {
+        gitOutput("fetch", "--tags")
+        val commit = gitOutput("rev-parse", "--short", "HEAD") ?: return "unknown"
+        val tag = gitOutput("describe", "--tags", "--abbrev=0")?.removePrefix("v")
+            ?: return "0.0.1+$commit"
+        return if (gitOutput("rev-parse", "--abbrev-ref", "HEAD") == "release") tag else "$tag+$commit"
+    } catch (_: IOException) {
         return "unknown"
     }
 }
 
-val versionString = getLatestTag()
+val versionString = getBuildVersion()
 
 group = "dev.bypixel"
 version = versionString
@@ -104,6 +77,7 @@ repositories {
 
 dependencies {
     compileOnly("com.velocitypowered:velocity-api:4.3.1")
+    compileOnly("org.slf4j:slf4j-api:1.7.36")
 
     implementation("dev.jorel:commandapi-velocity-shade:12.1.0")
     quark("dev.jorel:commandapi-kotlin-velocity:12.1.0")
@@ -131,7 +105,7 @@ dependencies {
 
     quark("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     quark("org.jetbrains.kotlinx:kotlinx-coroutines-reactive:1.11.0")
-    quark("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(kotlin("stdlib"))
 
     compileOnly("app.simplecloud.api.platform:velocity:0.0.5-dev.1745077021664-28517d8")
@@ -146,6 +120,18 @@ dependencies {
     compileOnly("eu.cloudnetservice.cloudnet:wrapper-jvm-api:$cloudnetVersion")
 }
 
+configurations.named("quark") {
+    dependencies.withType<ModuleDependency>().configureEach {
+        // The plugin JAR already provides the Kotlin standard library.
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
+
+        // Share Velocity's logging API and skip redundant annotation dependencies.
+        exclude(group = "org.slf4j", module = "slf4j-api")
+        exclude(group = "org.jspecify", module = "jspecify")
+        exclude(group = "com.google.errorprone", module = "error_prone_annotations")
+    }
+}
+
 quark {
     platform = ServerPlatform.VELOCITY
     modules(QuarkModule.DEPENDENCY)
@@ -156,10 +142,13 @@ quark {
 
     // DO NOT relocate kotlinx or kotlin stdlib, it will throw errors when loading the plugin
     relocate("org.json", "dev.bypixel.redivelocity.libs.json")
+    relocate("com.github.benmanes.caffeine", "dev.bypixel.redivelocity.libs.caffeine")
     relocate("dev.jorel.commandapi", "dev.bypixel.redivelocity.libs.commandapi")
     relocate("dev.dejvokep.boostedyaml", "dev.bypixel.redivelocity.libs.boostedyaml")
     relocate("com.squareup.okhttp3", "dev.bypixel.redivelocity.libs.okhttp3")
     relocate("io.lettuce", "dev.bypixel.redivelocity.libs.lettuce")
+    // Netty's native loader only supports relocation by adding a package prefix.
+    relocate("io.netty", "dev.bypixel.redivelocity.libs.io.netty")
     relocate("org.bstats", "dev.bypixel.redivelocity.libs.bstats")
 }
 
@@ -192,6 +181,7 @@ tasks {
 
     processResources {
         filteringCharset = "UTF-8"
+        inputs.property("pluginVersion", versionString)
 
         filesMatching("velocity-plugin.json") {
             filter<ReplaceTokens>("tokens" to mapOf("version" to versionString))
