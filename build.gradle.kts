@@ -76,7 +76,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("com.velocitypowered:velocity-api:4.3.1")
+    compileOnly("com.velocitypowered:velocity-api:4.4.0")
     compileOnly("org.slf4j:slf4j-api:1.7.36")
 
     implementation("dev.jorel:commandapi-velocity-shade:12.1.0")
