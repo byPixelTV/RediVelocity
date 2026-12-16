@@ -16,7 +16,6 @@
 
 package dev.bypixel.redivelocity.util
 
-import app.simplecloud.controller.api.ControllerApi
 import eu.cloudnetservice.driver.inject.InjectionLayer
 import eu.cloudnetservice.wrapper.configuration.WrapperConfiguration
 import org.vulpesstudios.vulpescloud.bridge.BridgeAPI
@@ -24,15 +23,6 @@ import org.vulpesstudios.vulpescloud.bridge.BridgeAPI
 object CloudUtil {
     fun getServiceName(cloud: String): String {
         return when (cloud.lowercase()) {
-            "simplecloud" -> {
-                val controllerApi = ControllerApi.createFutureApi()
-                val group =
-                    controllerApi.getServers().getServerById(System.getenv("SIMPLECLOUD_UNIQUE_ID")).join().group
-                val serverId =
-                    controllerApi.getServers().getServerById(System.getenv("SIMPLECLOUD_UNIQUE_ID")).join().numericalId
-                "$group-$serverId"
-            }
-
             "vulpescloud" -> {
                 val service = BridgeAPI.createFutureAPI().getServicesAPI().getLocalService().join()
                     ?: throw IllegalStateException("VulpesCloud service is null! Please report this to the VulpesCloud team. https://github.com/VulpesCloud/VulpesCloud/issues")

@@ -35,7 +35,7 @@
 > - I will only support the latest release of Velocity. If you want to get official support, you have to use the latest version of **Redis, RediVelocity and Velocity!**
 > - RediVelocity requires **Redis** to be installed and running, you can find the latest version of Redis [here](https://redis.io/download).
 > - RediVelocity is built with **Java 25** and requires it to run, you can find the latest version of Java [here](https://adoptium.net/).
-> - RediVelocity also adds support for **[SimpleCloud](https://simplecloud.app)**, **[VulpesCloud](https://github.com/VulpesCloud/)** and **[CloudNet v4](https://github.com/CloudNetService/CloudNet)** to get the accurate proxy name instead of a random generated one.
+> - RediVelocity also adds support for **[VulpesCloud](https://github.com/VulpesCloud/)** and **[CloudNet v4](https://github.com/CloudNetService/CloudNet)** to get the accurate proxy name instead of a random generated one.
 </div>
 
 </div>

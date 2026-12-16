@@ -14,11 +14,11 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import java.io.IOException
 import org.apache.tools.ant.filters.ReplaceTokens
 import org.bxteam.quark.gradle.QuarkModule
 import org.bxteam.quark.gradle.ServerPlatform
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.IOException
 
 plugins {
     kotlin("jvm") version "2.5.0"
@@ -68,11 +68,6 @@ repositories {
     maven("https://jitpack.io")
     maven("https://repo.bypixel.dev/snapshots")
     maven("https://repo.bypixel.dev/releases")
-
-
-    // simplecloud
-    maven("https://repo.simplecloud.app/snapshots")
-    maven("https://buf.build/gen/maven")
 }
 
 dependencies {
@@ -107,8 +102,6 @@ dependencies {
     quark("org.jetbrains.kotlinx:kotlinx-coroutines-reactive:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation(kotlin("stdlib"))
-
-    compileOnly("app.simplecloud.api.platform:velocity:0.0.5-dev.1745077021664-28517d8")
 
     val vulpesCloudVersion = "3.0.0"
     compileOnly("org.vulpesstudios.vulpescloud:bridge:$vulpesCloudVersion")

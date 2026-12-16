@@ -22,7 +22,7 @@ redis:
 
 cloud-support:
   enabled: false # this will enable support for cloud systems like CloudNet, SimpleCloud or VulpesCloud. It will replace the proxy-id with the cloud system's server id automatically
-  cloud-system: "cloudnet" # can be "cloudnet", "simplecloud" or "vulpescloud"
+  cloud-system: "cloudnet" # can be "cloudnet" or "vulpescloud"
 
 update-check:
   enabled: true
